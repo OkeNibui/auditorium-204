@@ -1,0 +1,105 @@
+<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Аудитория 204 • Смена в техподдержке</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:680px;background:#eff3f7;color:#142c42;font:16px/1.5 system-ui;padding:15px}header,section,details{background:white;padding:18px;border-radius:18px;margin:10px 0}header{background:#102942;color:white}small{font:bold 13px monospace;letter-spacing:1px;color:#76e7c8}h1,h2{margin:7px 0;line-height:1.2}h2{font-size:21px}p{white-space:pre-wrap;margin:12px 0}summary,label{cursor:pointer;font-weight:600}button,select,input,textarea{padding:12px;border-radius:10px;font:inherit;border:1px solid #b5c6cf;background:white;color:inherit}textarea,input{width:100%;margin:8px 0 15px}button{cursor:pointer;font-weight:bold;margin:4px 0}button:last-child,#copy{background:#00695c;color:white;border:none}nav{display:flex;justify-content:space-between;gap:6px}progress{width:100%;accent-color:#007f6d}aside{white-space:pre-wrap;background:#e6f5f1;border-radius:12px;padding:13px;margin:16px 0;overflow-wrap:anywhere}#report{height:250px}b{color:#00695c}#plan{font-variant-numeric:tabular-nums}#status{font-size:14px}
+body{overflow-wrap:anywhere}#results details{padding:12px;background:#edf4f8}#results details details{background:white}#submit{width:100%;background:#00695c;color:white}#copy{background:#eef3f6;color:#17324a}#notice,#err{font-weight:bold}button:disabled{opacity:.7}</style>
+<header><small>NET LAB &nbsp; / &nbsp; 60 МИНУТ</small><h1>Аудитория 204</h1>Дежурная смена техподдержки</header>
+<noscript>Откройте файл в браузере или используйте текстовую версию задания.</noscript>
+<section id=start><p id=info></p>
+<input hidden id=who><select hidden id=variant><option>Вариант А</option><option>Вариант Б</option><option>Вариант В</option></select>
+<label>Личный код<input id=code autocomplete=off autocapitalize=none placeholder="16 символов"></label><p id=err role=status></p><button onclick="enter()">Открыть задание →</button></section>
+<details id=login><summary>Кабинет преподавателя</summary><input id=token type=password autocomplete=off placeholder="Ключ занятия"><button onclick="board()">Открыть / обновить</button> <button onclick="location.reload()">Выйти</button><div id=results></div></details>
+<div id=work hidden><section><b id=seat></b><p id=accepted></p><button onclick="if(confirm('Удалить черновик с устройства и выйти? Сдачи останутся в базе.')){try{localStorage.removeItem('lab204:'+pin)}catch{}location.reload()}">Выйти и удалить черновик</button></section><details id=pass><summary>Паспорт сети</summary><p id=plan></p></details><details><summary>Памятка</summary><p id=hint></p></details>
+<section><b id=count></b><progress max=13 id=bar></progress><h2 id=title></h2><aside id=task></aside><div id=fields></div><nav><button onclick="go(k-1)">← Назад</button><button id=next onclick="go(k+1)">Далее →</button></nav></section>
+<section id=send><h2>Сдача работы</h2><p id=msg></p><textarea readonly id=report aria-label="Отчёт"></textarea><button id=submit onclick="submitPart()"></button><p id=notice role=status></p><button id=copy onclick="copyText()">Скопировать ответы</button></section></div>
+<div id=status></div>
+<script src="config.js"></script><script>
+const [intro,help,cases]=["СМЕНА В ТЕХПОДДЕРЖКЕ • Аудитория 204\nДо онлайн-экзамена час. После перестановки компьютеров часть группы не может открыть портал. Вы дежурный техник. Разберите три заявки и решите, можно ли открывать аудиторию. Все данные учебные. Выполнять команды на телефоне не нужно.\n\nВариант определяется по личному коду. На 25-й минуте сдайте ответы 1–6, на 60-й — все 13. Каждая сдача принимается один раз. Не пишите ФИО и контакты в ответах.", "Памятка\nПри маске /24 (255.255.255.0) у устройств одной подсети совпадают первые три числа IP. Последнее число для узла — от 1 до 254, адреса уникальны. Для связи с другой подсетью нужен шлюз. Коммутатор соединяет устройства внутри VLAN. Разные VLAN разделяют трафик. DHCP автоматически выдаёт сетевые настройки, DNS переводит имя в IP. ping проверяет отклик по сети, но не работу сайта.", [["Вариант А  •  Паспорт сети\nПК А, Б и В подключены к коммутатору S1. От S1 идёт одна линия к маршрутизатору R1, от R1 другая линия ведёт прямо к серверу портала. На S1 есть отдельная гостевая VLAN 99 без доступа к учебной сети.\n\nУчебная VLAN 10   /   192.168.10.0/24\nШлюз R1   192.168.10.1\nПК А   192.168.10.11   •   Fa0/1\nПК Б   адрес по DHCP   •   Fa0/2\nПК В   192.168.10.13   •   Fa0/3\nРезерв для ручной настройки   .11–.15\nПул DHCP   .100–.149\n\nСеть сервера   192.168.20.0/24\nR1 со стороны сервера   192.168.20.1\nПортал и DNS   192.168.20.5\nИмя сайта   exam.test\n\nПК А исправен. Кабели подключены, фильтрации ICMP в учебной сети нет. Заявки независимы, в каждой одна ошибка. Если параметр не указан, он соответствует паспорту.", [["Путь пакета", 10, "Сначала восстановите схему по паспорту. Можно писать названия устройств через стрелку.", ["Запишите путь от ПК А до ПК Б и отдельно от ПК А до портала. Считайте, что все ошибки уже исправлены.", "Какую роль на каждом пути играют S1 и R1? Почему один из них не нужен на первом пути?"]], ["Адресный план", 15, "Для двух новых ПК нужны статические адреса из резерва. Заняты только указанные в паспорте адреса. На проверку предложили ещё три адреса — 192.168.10.0, 192.168.10.112 и 192.168.10.255.", ["Подберите два свободных IP из резерва. Укажите общие для обоих ПК маску, шлюз и DNS полностью.", "Объясните отдельно для каждого из трёх предложенных адресов, почему его не стоит назначать вручную.", "Сколько адресов в пуле DHCP? Сколько останется свободных, если выдано 18 действующих аренд и других ограничений нет? Покажите расчёт.", "Сколько обычных адресов узлов в учебной подсети /24? Объясните, почему это число отличается от размера пула."]], ["Заявка 01  /  Нет портала", 10, "ПК Б получил от DHCP адрес 192.168.10.103/24 и шлюз 192.168.10.1.\n\nping 192.168.10.11 — 4 из 4\nping 192.168.20.5 — 4 из 4\nСайт по IP работает.\nПо имени exam.test — «Имя не найдено».\nВ настройках DHCP указан DNS 192.168.20.99. По этому адресу нет устройства. На ПК А DNS задан вручную.", ["Какой параметр ошибочен? Приведите два наблюдения, которые помогают отличить эту ошибку от отсутствия маршрута.", "Где и что исправить сразу для всех клиентов DHCP? Как применить изменение на ПК Б и проверить результат?"]], ["Заявка 02  /  После переезда", 10, "ПК В не видит ни ПК А, ни шлюз. Адрес и маска верны. Индикатор порта горит. Из отчёта S1 видно распределение портов по VLAN.\n\nVLAN 10    Fa0/1, Fa0/2, Fa0/24\nVLAN 99    Fa0/3, Fa0/9\n\nFa0/24 ведёт к R1. Fa0/9 занят гостевым ПК, его настройки менять нельзя.", ["Назовите точный порт, его текущую и требуемую VLAN. Почему горящий индикатор не гарантирует связь с ПК А?", "Опишите исправление словами или командами. Как проверить восстановление связи и сохранение изоляции гостя?"]], ["Заявка 03  /  Работает только кабинет", 10, "На подменном ноутбуке в учебной VLAN настройки ввели вручную.\n\nIP   192.168.10.15/24\nШлюз   192.168.20.1\nDNS   192.168.20.5\n\nПК А отвечает. Сервер по IP не отвечает. С ПК А сервер доступен.", ["Найдите ошибку и запишите правильное значение. Объясните, почему локальная связь сохранилась.", "После исправления предложите три последовательные проверки от ближайшего узла до сайта. Укажите ожидаемые результаты."]], ["Решение о допуске", 5, "После ремонта со всех учебных ПК открывается страница входа exam.test. Гость портал не видит. Но с ПК В при отправке пробного ответа появляется «Ошибка 500». С остальных мест ответы сохраняются.", ["В 3–4 предложениях сообщите преподавателю, какие места готовы, что делать со студентом за ПК В, кому передать оставшуюся проблему и как подтвердить её устранение."]]]], ["Вариант Б  •  Паспорт сети\nПК А, Б и В подключены к коммутатору S1. От S1 идёт одна линия к маршрутизатору R1, от R1 другая линия ведёт прямо к серверу портала. На S1 есть отдельная гостевая VLAN 99 без доступа к учебной сети.\n\nУчебная VLAN 30   /   192.168.30.0/24\nШлюз R1   192.168.30.1\nПК А   192.168.30.21   •   Fa0/1\nПК Б   адрес по DHCP   •   Fa0/2\nПК В   192.168.30.23   •   Fa0/4\nРезерв для ручной настройки   .21–.25\nПул DHCP   .100–.149\n\nСеть сервера   192.168.40.0/24\nR1 со стороны сервера   192.168.40.1\nПортал и DNS   192.168.40.6\nИмя сайта   exam.test\n\nПК А исправен. Кабели подключены, фильтрации ICMP в учебной сети нет. Заявки независимы, в каждой одна ошибка. Если параметр не указан, он соответствует паспорту.", [["Путь пакета", 10, "Сначала восстановите схему по паспорту. Можно писать названия устройств через стрелку.", ["Запишите путь от ПК А до ПК Б и отдельно от ПК А до портала. Считайте, что все ошибки уже исправлены.", "Какую роль на каждом пути играют S1 и R1? Почему один из них не нужен на первом пути?"]], ["Адресный план", 15, "Для двух новых ПК нужны статические адреса из резерва. Заняты только указанные в паспорте адреса. На проверку предложили ещё три адреса — 192.168.30.0, 192.168.30.112 и 192.168.30.255.", ["Подберите два свободных IP из резерва. Укажите общие для обоих ПК маску, шлюз и DNS полностью.", "Объясните отдельно для каждого из трёх предложенных адресов, почему его не стоит назначать вручную.", "Сколько адресов в пуле DHCP? Сколько останется свободных, если выдано 18 действующих аренд и других ограничений нет? Покажите расчёт.", "Сколько обычных адресов узлов в учебной подсети /24? Объясните, почему это число отличается от размера пула."]], ["Заявка 01  /  Нет портала", 10, "ПК Б получил от DHCP адрес 192.168.30.103/24 и шлюз 192.168.30.1.\n\nping 192.168.30.21 — 4 из 4\nping 192.168.40.6 — 4 из 4\nСайт по IP работает.\nПо имени exam.test — «Имя не найдено».\nВ настройках DHCP указан DNS 192.168.40.99. По этому адресу нет устройства. На ПК А DNS задан вручную.", ["Какой параметр ошибочен? Приведите два наблюдения, которые помогают отличить эту ошибку от отсутствия маршрута.", "Где и что исправить сразу для всех клиентов DHCP? Как применить изменение на ПК Б и проверить результат?"]], ["Заявка 02  /  После переезда", 10, "ПК В не видит ни ПК А, ни шлюз. Адрес и маска верны. Индикатор порта горит. Из отчёта S1 видно распределение портов по VLAN.\n\nVLAN 30    Fa0/1, Fa0/2, Fa0/24\nVLAN 99    Fa0/4, Fa0/9\n\nFa0/24 ведёт к R1. Fa0/9 занят гостевым ПК, его настройки менять нельзя.", ["Назовите точный порт, его текущую и требуемую VLAN. Почему горящий индикатор не гарантирует связь с ПК А?", "Опишите исправление словами или командами. Как проверить восстановление связи и сохранение изоляции гостя?"]], ["Заявка 03  /  Работает только кабинет", 10, "На подменном ноутбуке в учебной VLAN настройки ввели вручную.\n\nIP   192.168.30.25/24\nШлюз   192.168.40.1\nDNS   192.168.40.6\n\nПК А отвечает. Сервер по IP не отвечает. С ПК А сервер доступен.", ["Найдите ошибку и запишите правильное значение. Объясните, почему локальная связь сохранилась.", "После исправления предложите три последовательные проверки от ближайшего узла до сайта. Укажите ожидаемые результаты."]], ["Решение о допуске", 5, "После ремонта со всех учебных ПК открывается страница входа exam.test. Гость портал не видит. Но с ПК В при отправке пробного ответа появляется «Ошибка 500». С остальных мест ответы сохраняются.", ["В 3–4 предложениях сообщите преподавателю, какие места готовы, что делать со студентом за ПК В, кому передать оставшуюся проблему и как подтвердить её устранение."]]]], ["Вариант В  •  Паспорт сети\nПК А, Б и В подключены к коммутатору S1. От S1 идёт одна линия к маршрутизатору R1, от R1 другая линия ведёт прямо к серверу портала. На S1 есть отдельная гостевая VLAN 99 без доступа к учебной сети.\n\nУчебная VLAN 50   /   192.168.50.0/24\nШлюз R1   192.168.50.1\nПК А   192.168.50.31   •   Fa0/1\nПК Б   адрес по DHCP   •   Fa0/2\nПК В   192.168.50.33   •   Fa0/5\nРезерв для ручной настройки   .31–.35\nПул DHCP   .100–.149\n\nСеть сервера   192.168.60.0/24\nR1 со стороны сервера   192.168.60.1\nПортал и DNS   192.168.60.7\nИмя сайта   exam.test\n\nПК А исправен. Кабели подключены, фильтрации ICMP в учебной сети нет. Заявки независимы, в каждой одна ошибка. Если параметр не указан, он соответствует паспорту.", [["Путь пакета", 10, "Сначала восстановите схему по паспорту. Можно писать названия устройств через стрелку.", ["Запишите путь от ПК А до ПК Б и отдельно от ПК А до портала. Считайте, что все ошибки уже исправлены.", "Какую роль на каждом пути играют S1 и R1? Почему один из них не нужен на первом пути?"]], ["Адресный план", 15, "Для двух новых ПК нужны статические адреса из резерва. Заняты только указанные в паспорте адреса. На проверку предложили ещё три адреса — 192.168.50.0, 192.168.50.112 и 192.168.50.255.", ["Подберите два свободных IP из резерва. Укажите общие для обоих ПК маску, шлюз и DNS полностью.", "Объясните отдельно для каждого из трёх предложенных адресов, почему его не стоит назначать вручную.", "Сколько адресов в пуле DHCP? Сколько останется свободных, если выдано 18 действующих аренд и других ограничений нет? Покажите расчёт.", "Сколько обычных адресов узлов в учебной подсети /24? Объясните, почему это число отличается от размера пула."]], ["Заявка 01  /  Нет портала", 10, "ПК Б получил от DHCP адрес 192.168.50.103/24 и шлюз 192.168.50.1.\n\nping 192.168.50.31 — 4 из 4\nping 192.168.60.7 — 4 из 4\nСайт по IP работает.\nПо имени exam.test — «Имя не найдено».\nВ настройках DHCP указан DNS 192.168.60.99. По этому адресу нет устройства. На ПК А DNS задан вручную.", ["Какой параметр ошибочен? Приведите два наблюдения, которые помогают отличить эту ошибку от отсутствия маршрута.", "Где и что исправить сразу для всех клиентов DHCP? Как применить изменение на ПК Б и проверить результат?"]], ["Заявка 02  /  После переезда", 10, "ПК В не видит ни ПК А, ни шлюз. Адрес и маска верны. Индикатор порта горит. Из отчёта S1 видно распределение портов по VLAN.\n\nVLAN 50    Fa0/1, Fa0/2, Fa0/24\nVLAN 99    Fa0/5, Fa0/9\n\nFa0/24 ведёт к R1. Fa0/9 занят гостевым ПК, его настройки менять нельзя.", ["Назовите точный порт, его текущую и требуемую VLAN. Почему горящий индикатор не гарантирует связь с ПК А?", "Опишите исправление словами или командами. Как проверить восстановление связи и сохранение изоляции гостя?"]], ["Заявка 03  /  Работает только кабинет", 10, "На подменном ноутбуке в учебной VLAN настройки ввели вручную.\n\nIP   192.168.50.35/24\nШлюз   192.168.60.1\nDNS   192.168.60.7\n\nПК А отвечает. Сервер по IP не отвечает. С ПК А сервер доступен.", ["Найдите ошибку и запишите правильное значение. Объясните, почему локальная связь сохранилась.", "После исправления предложите три последовательные проверки от ближайшего узла до сайта. Укажите ожидаемые результаты."]], ["Решение о допуске", 5, "После ремонта со всех учебных ПК открывается страница входа exam.test. Гость портал не видит. Но с ПК В при отправке пробного ответа появляется «Ошибка 500». С остальных мест ответы сохраняются.", ["В 3–4 предложениях сообщите преподавателю, какие места готовы, что делать со студентом за ПК В, кому передать оставшуюся проблему и как подтвердить её устранение."]]]]]], el=id=>document.getElementById(id)
+let k=0,v=0,answers=Array.from({length:3},()=>Array(13).fill(''))
+el('info').textContent=intro;el('hint').textContent=help
+let pin='',done=[],busy=false
+async function rpc(name,body){
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(URL_DB)||!PUBLIC_KEY.startsWith('sb_publishable_')||PUBLIC_KEY.includes('REPLACE'))throw Error('Заполните config.js в репозитории.')
+ let r=await fetch(URL_DB+'/rest/v1/rpc/lab204_'+name,{method:'POST',headers:{apikey:PUBLIC_KEY,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)})
+ if(!r.ok)throw Error('Ошибка базы ('+r.status+'). Проверьте код и настройки.')
+ return r.json()
+}
+function problem(e){return e.name==='Error'?e.message:'Нет подтверждения от сервера. Проверьте интернет и повторите запрос.'}
+async function enter(){
+ if(busy)return
+ busy=true
+ try{
+ let code=el('code').value.trim().toLowerCase()
+ if(!/^[a-f0-9]{16}$/.test(code))throw Error('Нужен личный код из 16 знаков.')
+ el('err').textContent='Проверяем код…'
+ let user=await rpc('open',{code})
+ if(!user)throw Error('Код не найден.')
+ pin=code;done=user.done;v=(user.num-1)%3;el('variant').selectedIndex=v
+ el('who').value=user.label+' · № '+user.num
+ el('seat').textContent=el('who').value+' · '+el('variant').value
+ try{let saved=JSON.parse(localStorage.getItem('lab204:'+pin));if(saved)answers=saved}catch{}
+ el('err').textContent='';el('login').hidden=true;busy=false;go(0)
+ }catch(e){el('err').textContent=problem(e)}finally{busy=false}
+}
+function receipt(){
+ let part=k===1?6:13
+ el('submit').disabled=done.includes(part)||busy
+ el('submit').textContent=done.includes(part)?'Уже принято • '+part:'Сдать ответы 1–'+part
+ el('accepted').textContent='Принято сервером • '+([6,13].filter(x=>done.includes(x)).map(x=>'1–'+x).join(', ')||'пока нет сдач')
+}
+async function submitPart(){
+ let part=k===1?6:13,items=answers[v].slice(0,part).map(s=>s.trim())
+ if(busy||done.includes(part))return
+ if(items.includes('')){el('notice').textContent='Заполните ответ № '+(items.indexOf('')+1);return}
+ if(!confirm('Сдать ответы 1–'+part+'? Заменить эту сдачу нельзя.'))return
+ busy=true;receipt();el('notice').textContent='Отправляем…'
+ try{
+ let result=await rpc('send',{code:pin,part,items})
+ if(!['ok','duplicate'].includes(result))throw Error('Сдача отклонена. Проверьте поля и код.')
+ done.push(part);el('notice').textContent=result==='ok'?'Сдача принята.':'В базе уже есть эта сдача. Сохранена первая версия.'
+ }catch(e){el('notice').textContent=problem(e)}finally{busy=false;receipt()}
+}
+function put(parent,tag,str){let node=document.createElement(tag);node.textContent=str;parent.append(node);return node}
+async function board(){
+ let box=el('results');box.replaceChildren()
+ let token=el('token').value.trim()
+ try{
+ if(!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(token))throw Error('Введите ключ занятия из SQL Editor.')
+ let b=await rpc('board',{token})
+ if(!b)throw Error('Занятие не найдено.')
+ put(box,'h2',b.label)
+ put(box,'p','Всего мест '+b.rows.length+' · Сдали 1–6: '+b.rows.filter(x=>x.parts?.[6]).length+' · Итог: '+b.rows.filter(x=>x.parts?.[13]).length)
+ for(let x of b.rows){
+ let line=put(box,'details',''),v=(x.num-1)%3
+ put(line,'summary','№ '+x.num+' · '+'АБВ'[v]+' · '+(x.parts?.[6]?'✓ 6':'—')+' / '+(x.parts?.[13]?'✓ 13':'—'))
+ put(line,'b','Личный код • '+x.pin)
+ let questions=cases[v][1].flatMap(s=>s[3])
+ for(let part of [6,13]){
+ let w=x.parts?.[part];if(!w)continue
+ let panel=put(line,'details','')
+ put(panel,'summary','1–'+part+' · '+new Date(w.time).toLocaleString('ru-RU'))
+ w.answers.forEach((a,i)=>{put(panel,'strong',(i+1)+'. '+questions[i]);put(panel,'p',a)})
+ }
+ }
+ }catch(e){put(box,'p',problem(e))}
+}
+function refresh(){
+let a=answers[v],n=a.filter(x=>x.trim()).length
+el('bar').value=n;el('count').textContent='Этап '+(k+1)+' из 6 · Заполнено '+n+'/13'
+let limit=k===1?6:13
+el('report').value=(el('who').value.trim()||'Укажите фамилию и группу')+' · '+el('variant').value+' · Аудитория 204\n'+a.slice(0,limit).map((x,i)=>(i+1)+'. '+(x.trim()||'[нет ответа]')).join('\n')
+el('notice').textContent=''
+try{localStorage.setItem('lab204:'+pin,JSON.stringify(answers));el('status').textContent='Черновик сохранён в этом браузере. Для сдачи нажмите кнопку отправки.'}catch{el('status').textContent='Автосохранение недоступно. Не закрывайте страницу, копируйте ответы в заметки.'}
+}
+function go(i){
+if(i<0)return;if(i===6){el('send').scrollIntoView();return}
+el('start').hidden=i>=0;el('work').hidden=i<0;if(i<0){scrollTo(0,0);return}
+k=i;receipt();el('next').previousElementSibling.hidden=i===0;v=el('variant').selectedIndex;let [plan,steps]=cases[v], [title,time,data,qs]=steps[i]
+el('pass').open=i===0;el('plan').textContent=plan;el('pass').firstElementChild.textContent='Паспорт сети · '+el('variant').value
+el('title').textContent=title+' · '+time+' мин';el('task').textContent=data
+el('fields').replaceChildren();let offset=steps.slice(0,i).reduce((a,s)=>a+s[3].length,0)
+qs.forEach((q,j)=>{let idx=offset+j,l=document.createElement('label'),t=document.createElement('textarea');l.textContent=(idx+1)+'. '+q;t.maxLength=2000;t.rows=4;t.value=answers[v][idx];t.oninput=()=>{answers[v][idx]=t.value;refresh()};l.append(t);el('fields').append(l)})
+el('next').textContent=i===5?'К отчёту ↓':i===1?'После сдачи →':'Далее →'
+el('send').hidden=i!==1&&i!==5;el('msg').textContent=(i===1?'25-я минута. Отправьте ответы 1–6, затем продолжайте.':'60-я минута. Отправьте все 13 ответов.')+' Нажмите «Сдать» и дождитесь подтверждения. При сбое скопируйте ответы преподавателю.'
+refresh();scrollTo(0,0)}
+async function copyText(){let r=el('report');r.select();try{await navigator.clipboard.writeText(r.value);el('notice').textContent='Скопировано. Вставьте текст в сообщение.'}catch{el('notice').textContent='Выделите текст отчёта и выберите «Копировать».'}}
+</script></html>
